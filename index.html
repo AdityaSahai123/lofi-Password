@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CPO Vault - Lo-Fi Prototype</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Custom styles to enforce the Lo-Fi, high-contrast look */
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap');
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f7f3f3; /* Light pink/off-white background */
+            /* Ensure the body takes up the full viewport to center the phone frame */
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem; /* Padding around the device frame */
+        }
+
+        /* --- IPHONE SCREEN SIMULATION STYLES --- */
+        .iphone-frame {
+            /* Fixed dimensions to simulate a standard modern iPhone screen */
+            width: 393px; 
+            height: 852px; 
+            position: relative;
+            border: 10px solid #1c1c1e; /* Dark phone border */
+            border-radius: 60px; /* Highly rounded device corners */
+            box-shadow: 0 0 30px rgba(0, 0, 0, 0.5);
+            background-color: white;
+            overflow: hidden; /* Hides content outside the screen bounds */
+            margin: auto; /* Center the frame */
+        }
+
+        .iphone-notch {
+            position: absolute;
+            top: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 140px;
+            height: 35px;
+            background: #1c1c1e;
+            border-bottom-left-radius: 15px;
+            border-bottom-right-radius: 15px;
+            z-index: 50;
+        }
+
+        .iphone-home-indicator {
+            position: absolute;
+            bottom: 8px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 134px;
+            height: 5px;
+            background: #1c1c1e;
+            border-radius: 10px;
+            z-index: 50;
+        }
+        /* --- END IPHONE SCREEN SIMULATION STYLES --- */
+
+
+        /* Enforce a consistent, boxy, high-contrast style for interactive elements */
+        .lo-fi-card {
+            box-shadow: 4px 4px 0px 0px #000; /* Simple, intentional offset shadow */
+            border: 2px solid black;
+        }
+        
+        .lo-fi-input, .lo-fi-button {
+            border: 2px solid black;
+            border-radius: 0.375rem; /* Small rounded corners */
+            padding: 0.75rem 1rem;
+            transition: all 0.1s;
+        }
+        
+        .lo-fi-input:focus {
+            outline: none;
+            box-shadow: 2px 2px 0px 0px #000;
+        }
+
+        .lo-fi-button {
+            cursor: pointer;
+            text-transform: uppercase;
+            font-weight: 700;
+        }
+        
+        .lo-fi-button:active {
+            box-shadow: none;
+            transform: translate(2px, 2px); /* Click effect */
+        }
+        
+        .lo-fi-primary {
+            background-color: #333; /* Dark gray for primary actions */
+            color: white;
+            box-shadow: 4px 4px 0px 0px #000;
+        }
+
+        .lo-fi-secondary {
+            background-color: white;
+            color: black;
+            box-shadow: 4px 4px 0px 0px #000;
+        }
+
+        /* Utility for page visibility */
+        .page-view {
+            display: none;
+        }
+        
+        /* Specific dashboard styles */
+        .dashboard-score {
+            border: 2px solid black;
+            padding: 1rem;
+            text-align: center;
+            background-color: #f0f0f0; /* Light background for the score box */
+        }
+
+        .security-issue {
+            border-bottom: 2px dotted #000; /* Dotted line divider from wireframe */
+            padding: 0.5rem 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        /* Navigation Drawer styles */
+        .nav-drawer {
+            position: absolute;
+            top: 0;
+            right: 0;
+            height: 100%;
+            width: 250px;
+            background-color: white;
+            border-left: 2px solid black;
+            transform: translateX(100%);
+            transition: transform 0.3s ease-out;
+            z-index: 99;
+            box-shadow: -6px 0 15px rgba(0, 0, 0, 0.3);
+            display: flex;
+            flex-direction: column;
+            padding-top: 5rem; /* Space below the fixed header */
+        }
+        .nav-drawer.open {
+            transform: translateX(0);
+        }
+    </style>
+</head>
+<body>
+    
+    <!-- IPHONE FRAME WRAPPER -->
+    <div class="iphone-frame">
+        <!-- iPhone Notch/Dynamic Island Simulation -->
+        <div class="iphone-notch"></div>
+        
+        <!-- Fixed Header Bar (Simplified for mobile) -->
+        <div id="header-bar" class="absolute top-0 left-0 right-0 p-4 bg-white/90 backdrop-blur-sm z-10">
+            <div class="flex justify-between items-center h-10 pt-2">
+                <div class="text-xl font-bold tracking-wider">CPO VAULT</div>
+                <!-- Menu Button (Only visible when logged in) -->
+                <button id="menu-toggle-btn" onclick="toggleMenu()" class="lo-fi-button lo-fi-secondary px-3 py-1 text-sm hidden">
+                    ☰
+                </button>
+            </div>
+        </div>
+
+        <!-- Navigation Drawer (Hamburger Menu) -->
+        <div id="nav-drawer" class="nav-drawer">
+            <div class="p-4 space-y-3">
+                <button onclick="navigate('vault')" class="lo-fi-button lo-fi-primary w-full text-left">Vault</button>
+                <button onclick="navigate('dashboard')" class="lo-fi-button lo-fi-primary w-full text-left">Dashboard</button>
+                <button onclick="navigate('generator')" class="lo-fi-button lo-fi-primary w-full text-left">Generate</button>
+                <button onclick="navigate('settings')" class="lo-fi-button lo-fi-primary w-full text-left">Settings</button>
+                <button onclick="navigate('login')" class="lo-fi-button lo-fi-secondary w-full text-left bg-red-100 border-red-500">Logout</button>
+            </div>
+        </div>
+        
+        <!-- Main Content Area - This area is scrollable -->
+        <main class="w-full h-full pt-20 pb-4 overflow-y-auto">
+
+            <!-- 1. LOGIN SCREEN (image_dec929.png) -->
+            <div id="login" data-page="login" class="page-view flex justify-center p-4">
+                <div class="lo-fi-card bg-white p-6 w-full">
+                    <div class="flex items-center space-x-2 mb-8">
+                        <div class="w-10 h-10 bg-black rounded-full border-2 border-black"></div>
+                        <div class="bg-black text-white p-2 font-bold text-lg rounded-md">CPO VAULT</div>
+                    </div>
+
+                    <h1 class="text-3xl font-bold mb-8">Login</h1>
+
+                    <div class="space-y-4">
+                        <input type="email" placeholder="E-mail" class="lo-fi-input w-full" />
+                        <div class="relative">
+                            <input type="password" placeholder="Password" class="lo-fi-input w-full pr-12" />
+                            <span class="absolute right-4 top-1/2 -translate-y-1/2 cursor-pointer text-gray-500">
+                                👁️
+                            </span>
+                        </div>
+                    </div>
+
+                    <button onclick="loginUser()" class="lo-fi-button lo-fi-primary w-full mt-8">Sign In</button>
+                    
+                    <div class="text-center mt-4 space-y-2">
+                        <button class="text-sm text-black font-semibold hover:underline">Forget Password</button>
+                        <p class="text-sm text-gray-600">Don't have an account? <a href="#" class="text-black font-semibold hover:underline" onclick="event.preventDefault(); renderPage('create-master')">Create</a></p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2. CREATE MASTER PASSWORD SCREEN (image_dec929.png) -->
+            <div id="create-master" data-page="create-master" class="page-view flex justify-center p-4">
+                <div class="lo-fi-card bg-white p-6 w-full">
+                    <div class="flex items-center space-x-2 mb-8">
+                        <div class="w-10 h-10 bg-black rounded-full border-2 border-black"></div>
+                        <div class="bg-black text-white p-2 font-bold text-lg rounded-md">CPO VAULT</div>
+                    </div>
+
+                    <h1 class="text-3xl font-bold mb-8">Create Master Password</h1>
+
+                    <div class="space-y-4">
+                        <div class="relative">
+                            <input type="password" placeholder="Enter Master Password" id="new-master-password" class="lo-fi-input w-full pr-12" />
+                            <span class="absolute right-4 top-1/2 -translate-y-1/2 cursor-pointer text-gray-500">
+                                👁️
+                            </span>
+                        </div>
+                        <div class="relative">
+                            <input type="password" placeholder="Confirm Master Password" id="confirm-master-password" class="lo-fi-input w-full pr-12" />
+                            <span class="absolute right-4 top-1/2 -translate-y-1/2 cursor-pointer text-gray-500">
+                                👁️
+                            </span>
+                        </div>
+                    </div>
+                    
+                    <div class="mt-6">
+                        <label class="flex items-start">
+                            <input type="checkbox" id="master-password-warning" class="mt-1 w-4 h-4 text-black border-2 border-black focus:ring-0 rounded-sm mr-3">
+                            <span class="text-sm">I understand if I forget master password, CPO vault will not be able to recover it.</span>
+                        </label>
+                    </div>
+
+                    <button onclick="createMasterPassword()" class="lo-fi-button lo-fi-primary w-full mt-8">Submit</button>
+                </div>
+            </div>
+
+            <!-- 3. CONFIRM SETUP SCREEN (image_dec929.png) -->
+            <div id="confirm-setup" data-page="confirm-setup" class="page-view flex justify-center p-4">
+                <div class="lo-fi-card bg-white p-6 w-full">
+                    <div class="flex items-center space-x-2 mb-8">
+                        <div class="w-10 h-10 bg-black rounded-full border-2 border-black"></div>
+                        <div class="bg-black text-white p-2 font-bold text-lg rounded-md">CPO VAULT</div>
+                    </div>
+
+                    <h1 class="text-3xl font-bold mb-8">Confirm Setup</h1>
+
+                    <!-- Important Warning Block -->
+                    <div class="p-4 border-2 border-black rounded-lg border-dashed mb-6">
+                        <p class="font-bold text-red-700">Important!</p>
+                        <p class="text-sm mt-1">We do not store your master password anywhere so if you lose it cannot be recovered.</p>
+                    </div>
+
+                    <div class="space-y-4">
+                        <input type="password" placeholder="Current Master Password" id="final-master-password" class="lo-fi-input w-full" />
+                        <input type="password" placeholder="Confirm Master Password" id="final-confirm-password" class="lo-fi-input w-full" />
+                    </div>
+                    
+                    <div class="mt-6">
+                        <label class="flex items-start">
+                            <input type="checkbox" checked class="mt-1 w-4 h-4 text-black border-2 border-black focus:ring-0 rounded-sm mr-3">
+                            <span class="text-sm">I understand if I forget master password, CPO vault will not be able to recover it.</span>
+                        </label>
+                    </div>
+
+                    <button onclick="confirmSetup()" class="lo-fi-button lo-fi-primary w-full mt-8">Submit</button>
+                </div>
+            </div>
+
+            <!-- 4. VAULT DASHBOARD (image_dec947.png - Main Vault) -->
+            <div id="vault" data-page="vault" class="page-view flex justify-center p-4">
+                <div class="lo-fi-card bg-white p-6 w-full">
+                    <h1 class="text-2xl font-bold mb-6 text-center">Welcome to CPO Vault</h1>
+
+                    <!-- Item Type Navigation -->
+                    <div class="flex justify-between space-x-1 mb-4 border-b-2 border-black pb-1">
+                        <button class="w-1/4 lo-fi-primary py-1.5 text-sm">All</button>
+                        <button class="w-1/4 lo-fi-secondary py-1.5 text-sm">Logins</button>
+                        <button class="w-1/4 lo-fi-secondary py-1.5 text-sm">Cards</button>
+                        <button class="w-1/4 lo-fi-secondary py-1.5 text-sm">Notes</button>
+                    </div>
+
+                    <input type="text" placeholder="Search vault..." class="lo-fi-input w-full mb-6" />
+
+                    <button class="lo-fi-button lo-fi-primary w-full" onclick="showAddItem()">+ Add Item</button>
+                    
+                    <div id="vault-list" class="mt-8 space-y-3">
+                        <!-- Example Vault Item (image_dec981.png) -->
+                        <div class="p-4 border-2 border-black rounded-lg flex justify-between items-center bg-gray-100 hover:bg-gray-200 cursor-pointer" onclick="renderPage('item-details')">
+                            <div>
+                                <p class="font-bold">Facebook</p>
+                                <p class="text-sm text-gray-700">user@email.com</p>
+                            </div>
+                            <span class="text-xl">...</span>
+                        </div>
+                        <div class="p-4 border-2 border-black rounded-lg flex justify-between items-center hover:bg-gray-100 cursor-pointer" onclick="renderPage('item-details')">
+                            <div>
+                                <p class="font-bold">Bank of America</p>
+                                <p class="text-sm text-gray-700">**** **** 1234</p>
+                            </div>
+                            <span class="text-xl">...</span>
+                        </div>
+                        
+                    </div>
+                    
+                    <p class="text-center text-sm text-gray-600 mt-6">Vault items: 2 items</p>
+                </div>
+            </div>
+
+            <!-- 5. ITEM DETAILS / EDIT VIEW (New Page based on image_dec981.png) -->
+            <div id="item-details" data-page="item-details" class="page-view flex justify-center p-4">
+                <div class="lo-fi-card bg-white p-6 w-full">
+                    <h1 class="text-2xl font-bold mb-8">Facebook Details</h1>
+                    
+                    <div class="mb-6 p-4 border-2 border-black rounded-lg flex justify-between items-center bg-gray-100">
+                        <div class="flex items-center">
+                            <span class="text-gray-700 mr-2">facebook.com</span>
+                        </div>
+                        <input type="checkbox" checked class="w-5 h-5 border-2 border-black rounded-sm">
+                    </div>
+
+                    <div class="space-y-4">
+                        <label class="block">
+                            <span class="text-sm font-semibold">Username</span>
+                            <input type="text" value="User@email.com" class="lo-fi-input w-full" />
+                        </label>
+                        
+                        <label class="block">
+                            <span class="text-sm font-semibold">Password</span>
+                            <div class="relative">
+                                <input type="password" value="••••••••••" class="lo-fi-input w-full pr-12" />
+                                <span class="absolute right-4 top-1/2 -translate-y-1/2 cursor-pointer text-gray-500">
+                                    👁️
+                                </span>
+                            </div>
+                        </label>
+                        
+                        <label class="block">
+                            <span class="text-sm font-semibold">Notes</span>
+                            <textarea class="lo-fi-input w-full h-24" placeholder="Personal account for social media"></textarea>
+                        </label>
+                    </div>
+
+                    <!-- Action Buttons -->
+                    <div class="flex justify-between space-x-4 mt-8">
+                        <button class="lo-fi-button lo-fi-primary bg-red-700 text-white flex-1" style="box-shadow: 4px 4px 0px 0px #000; border-color: black;">Delete</button>
+                        <button class="lo-fi-button lo-fi-secondary flex-1">Edit</button>
+                        <button class="lo-fi-button lo-fi-primary flex-1">Save</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 6. SECURITY DASHBOARD (image_dec981.png) -->
+            <div id="dashboard" data-page="dashboard" class="page-view flex justify-center p-4">
+                <div class="lo-fi-card bg-white p-6 w-full">
+                    <h1 class="text-2xl font-bold mb-8">Security Dashboard</h1>
+
+                    <!-- Overall Score -->
+                    <div class="dashboard-score rounded-lg mb-6">
+                        <p class="text-5xl font-bold mb-2">75</p>
+                        <p class="text-lg font-semibold text-green-700">Security Score</p>
+                        <p class="text-sm font-semibold">Good</p>
+                    </div>
+
+                    <!-- Issues List -->
+                    <div class="space-y-4 mb-8">
+                        <div class="security-issue">
+                            <span class="font-semibold text-red-600">⚠ 3 Weak passwords found</span>
+                        </div>
+                        <div class="security-issue">
+                            <span class="font-semibold text-yellow-600">⚠ 2 Reused passwords</span>
+                        </div>
+                        <div class="security-issue">
+                            <span class="font-semibold text-red-600">⚠ 1 Old password (>1 year)</span>
+                        </div>
+                        <div class="security-issue border-b-0">
+                            <span class="font-semibold text-green-700">✓ Two-Factor Auth Enabled</span>
+                        </div>
+                    </div>
+
+                    <!-- Action Buttons -->
+                    <div class="flex space-x-4">
+                        <button class="lo-fi-button lo-fi-secondary flex-1">Fix Issues</button>
+                        <button class="lo-fi-button lo-fi-primary flex-1">View Report</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 7. PASSWORD GENERATOR (image_dec981.png) -->
+            <div id="generator" data-page="generator" class="page-view flex justify-center p-4">
+                <div class="lo-fi-card bg-white p-6 w-full">
+                    <h1 class="text-2xl font-bold mb-6">Password Generator</h1>
+
+                    <!-- Generated Password Field -->
+                    <div class="p-4 border-2 border-black rounded-lg bg-gray-100 mb-4">
+                        <p id="generated-password" class="font-mono text-lg font-bold">A!b#$tM8fP!S*kVvRq</p>
+                        <p class="text-sm text-green-700 mt-1">Strong - 15 characters</p>
+                    </div>
+
+                    <!-- Length Slider -->
+                    <label for="length-slider" class="block mb-2 font-semibold">Length: <span id="length-value">15</span></label>
+                    <input type="range" id="length-slider" min="8" max="32" value="15" class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer mb-6" oninput="updateLength()">
+
+                    <!-- Criteria Checkboxes -->
+                    <div class="space-y-3">
+                        <label class="flex items-center">
+                            <input type="checkbox" checked class="w-4 h-4 text-black border-2 border-black focus:ring-0 rounded-sm mr-3">
+                            <span class="text-sm">Uppercase (A-Z)</span>
+                        </label>
+                        <label class="flex items-center">
+                            <input type="checkbox" checked class="w-4 h-4 text-black border-2 border-black focus:ring-0 rounded-sm mr-3">
+                            <span class="text-sm">Lowercase (a-z)</span>
+                        </label>
+                        <label class="flex items-center">
+                            <input type="checkbox" checked class="w-4 h-4 text-black border-2 border-black focus:ring-0 rounded-sm mr-3">
+                            <span class="text-sm">Numbers (0-9)</span>
+                        </label>
+                        <label class="flex items-center">
+                            <input type="checkbox" checked class="w-4 h-4 text-black border-2 border-black focus:ring-0 rounded-sm mr-3">
+                            <span class="text-sm">Symbols (!@#$%)</span>
+                        </label>
+                    </div>
+
+                    <!-- Action Buttons -->
+                    <div class="flex space-x-4 mt-8">
+                        <button onclick="generatePassword()" class="lo-fi-button lo-fi-primary flex-1">Generate</button>
+                        <button onclick="copyPassword()" class="lo-fi-button lo-fi-secondary flex-1">Copy</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 8. SETTINGS (image_dec981.png) -->
+            <div id="settings" data-page="settings" class="page-view flex justify-center p-4">
+                <div class="lo-fi-card bg-white p-6 w-full">
+                    <h1 class="text-2xl font-bold mb-8">Settings</h1>
+
+                    <div class="space-y-6">
+                        <!-- Account Section -->
+                        <div class="border-b-2 border-black pb-4">
+                            <h2 class="text-xl font-bold mb-4">Account</h2>
+                            <div class="space-y-4">
+                                <button class="lo-fi-button lo-fi-secondary w-full text-left">Change Master Password</button>
+                                <button class="lo-fi-button lo-fi-secondary w-full text-left">Change Email</button>
+                            </div>
+                        </div>
+
+                        <!-- Security Section -->
+                        <div class="border-b-2 border-black pb-4">
+                            <h2 class="text-xl font-bold mb-4">Security</h2>
+                            <div class="space-y-4">
+                                <div class="flex justify-between items-center lo-fi-button lo-fi-secondary bg-white">
+                                    <span>Two-Factor Authentication</span>
+                                    <input type="checkbox" class="w-5 h-5 border-2 border-black rounded-sm">
+                                </div>
+                                <button class="lo-fi-button lo-fi-secondary w-full text-left">Auto-lock Vault (15 min)</button>
+                            </div>
+                        </div>
+
+                        <!-- Data Section -->
+                        <div>
+                            <h2 class="text-xl font-bold mb-4">Data</h2>
+                            <div class="flex space-x-4">
+                                <button class="lo-fi-button lo-fi-secondary flex-1">Export</button>
+                                <button class="lo-fi-button lo-fi-primary flex-1 bg-red-700 text-white" style="box-shadow: 4px 4px 0px 0px #000; border-color: black;">Delete</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Generic Modal Placeholder (for alert/confirm replacement) -->
+            <div id="modal-container" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center p-4 z-50">
+                <div class="lo-fi-card bg-white p-6 max-w-sm w-full">
+                    <h3 id="modal-title" class="text-xl font-bold mb-4"></h3>
+                    <p id="modal-message" class="mb-6"></p>
+                    <!-- Added ID for dynamic button text -->
+                    <button id="modal-close-btn" onclick="hideModal()" class="lo-fi-button lo-fi-primary w-full">Close</button>
+                </div>
+            </div>
+            
+            <!-- iPhone Home Indicator Simulation -->
+            <div class="iphone-home-indicator"></div>
+
+        </main>
+        
+    </div>
+    <!-- END IPHONE FRAME WRAPPER -->
+
+    <script>
+        // --- STATE & NAVIGATION LOGIC ---
+
+        const views = document.querySelectorAll('.page-view');
+        const menuToggleBtn = document.getElementById('menu-toggle-btn');
+        const navDrawer = document.getElementById('nav-drawer');
+        
+        let isLoggedIn = false;
+        // Simulate if the master password has been set up.
+        let isPasswordCreated = false; 
+
+        /**
+         * Closes the menu and calls renderPage. Used by menu buttons.
+         */
+        function navigate(pageName) {
+            hideMenu();
+            renderPage(pageName);
+        }
+
+        /**
+         * Shows the specified page and hides all others.
+         */
+        function renderPage(pageName) {
+            views.forEach(view => {
+                view.style.display = view.id === pageName ? 'flex' : 'none';
+            });
+            
+            // Update logged-in state and navigation visibility
+            isLoggedIn = ['vault', 'dashboard', 'generator', 'settings', 'item-details'].includes(pageName);
+            updateHeader();
+            
+            // Scroll to top when changing pages
+            document.querySelector('main').scrollTop = 0; 
+            
+            // Show Master Password Warning Modal if loading 'create-master'
+            if (pageName === 'create-master') {
+                setTimeout(() => { 
+                    showModal(
+                        "⚠️ Master Password Warning", 
+                        "Once set, your Master Password cannot be recovered or changed. If you lose it, your vault data will be permanently inaccessible. We cannot help you retrieve it.",
+                        "I Understand"
+                    );
+                }, 100); 
+            }
+        }
+
+        function updateHeader() {
+            // Hide menu button on login and setup pages
+            const isSetupScreen = ['login', 'create-master', 'confirm-setup'].includes(getCurrentPageId());
+            menuToggleBtn.classList.toggle('hidden', isSetupScreen);
+        }
+        
+        function getCurrentPageId() {
+            for (const view of views) {
+                if (view.style.display === 'flex') {
+                    return view.id;
+                }
+            }
+            return 'login';
+        }
+
+        function toggleMenu() {
+            navDrawer.classList.toggle('open');
+        }
+
+        function hideMenu() {
+             navDrawer.classList.remove('open');
+        }
+
+
+        // --- DUMMY AUTH & MODAL LOGIC (replacing alert/confirm) ---
+
+        /**
+         * Simulates sign-in, redirecting to master creation if not set.
+         */
+        function loginUser() {
+            if (!isPasswordCreated) {
+                showModal("Setup Required", "It looks like your Master Password hasn't been set up yet. You will be redirected to the setup page.", "Continue");
+                setTimeout(() => {
+                    hideModal();
+                    renderPage('create-master');
+                }, 1000);
+                return;
+            }
+            
+            // Normal login flow
+            showModal("Login Successful", "Welcome back to CPO Vault! Redirecting to dashboard.", "Continue");
+            setTimeout(() => {
+                hideModal();
+                renderPage('vault');
+            }, 500);
+        }
+        
+        function createMasterPassword() {
+            const newPass = document.getElementById('new-master-password').value;
+            const confirmPass = document.getElementById('confirm-master-password').value;
+            const understood = document.getElementById('master-password-warning').checked;
+
+            if (newPass.length < 8) {
+                return showModal("Error", "Master password must be at least 8 characters long.", "OK");
+            }
+            if (newPass !== confirmPass) {
+                return showModal("Error", "Passwords do not match.", "OK");
+            }
+            if (!understood) {
+                return showModal("Warning", "You must acknowledge that the password cannot be recovered.", "OK");
+            }
+
+            showModal("Master Password Set", "Proceeding to final setup confirmation.", "Continue");
+            setTimeout(() => {
+                hideModal();
+                renderPage('confirm-setup');
+            }, 500);
+        }
+
+        function confirmSetup() {
+            const currentPass = document.getElementById('final-master-password').value;
+            const confirmPass = document.getElementById('final-confirm-password').value;
+            
+            // For a prototype, we check if they match (simulating re-entry validation)
+            if (currentPass !== confirmPass || currentPass.length === 0) {
+                 return showModal("Error", "Passwords do not match or fields are empty.", "OK");
+            }
+            
+            showModal("Setup Complete!", "Your CPO Vault is ready. Signing you in.", "Go to Vault");
+            isPasswordCreated = true; // Mark password as created
+            setTimeout(() => {
+                hideModal();
+                renderPage('vault');
+            }, 500);
+        }
+
+
+        function showAddItem() {
+            // Simulate showing a full-screen Add Item form (image_dec964.png)
+            showModal("Add New Item", "This would open a modal/new page to add a Login, Card, Note, or ID item.", "OK");
+        }
+
+        /**
+         * Shows the custom modal.
+         * @param {string} title - The title of the modal.
+         * @param {string} message - The message content.
+         * @param {string} closeText - The text for the close button.
+         */
+        function showModal(title, message, closeText = 'Close') {
+            document.getElementById('modal-title').innerText = title;
+            document.getElementById('modal-message').innerText = message;
+            document.getElementById('modal-close-btn').innerText = closeText;
+            document.getElementById('modal-container').classList.remove('hidden');
+            document.getElementById('modal-container').classList.add('flex');
+        }
+
+        function hideModal() {
+            document.getElementById('modal-container').classList.add('hidden');
+            document.getElementById('modal-container').classList.remove('flex');
+        }
+
+        // --- PASSWORD GENERATOR LOGIC ---
+
+        function updateLength() {
+            const length = document.getElementById('length-slider').value;
+            document.getElementById('length-value').innerText = length;
+        }
+
+        function generatePassword() {
+            const length = parseInt(document.getElementById('length-slider').value);
+            const characters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*()_+';
+            let password = '';
+            for (let i = 0; i < length; i++) {
+                password += characters.charAt(Math.floor(Math.random() * characters.length));
+            }
+            document.getElementById('generated-password').innerText = password;
+            // Adjust font size for longer passwords
+            document.getElementById('generated-password').classList.remove('text-lg', 'text-base');
+            document.getElementById('generated-password').classList.add(length > 20 ? 'text-base' : 'text-lg'); 
+            showModal("Password Generated", `A ${length}-character strong password has been generated.`, "Copy");
+        }
+
+        function copyPassword() {
+            const passwordText = document.getElementById('generated-password').innerText;
+            // Use fallback method for clipboard copy due to iframe restrictions
+            const textarea = document.createElement('textarea');
+            textarea.value = passwordText;
+            document.body.appendChild(textarea);
+            textarea.select();
+            try {
+                document.execCommand('copy');
+                showModal("Copied!", "Password has been copied to your clipboard.", "OK");
+            } catch (err) {
+                showModal("Error", "Could not copy password. Please copy manually.", "OK");
+            }
+            document.body.removeChild(textarea);
+        }
+
+        // Initialize the app to the login screen
+        document.addEventListener('DOMContentLoaded', () => {
+            renderPage('login'); 
+            updateLength();
+        });
+    </script>
+</body>
+</html>
